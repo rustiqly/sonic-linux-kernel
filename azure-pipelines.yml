@@ -16,12 +16,13 @@ variables:
 
 stages:
 - stage: Build
+  condition: and(succeeded(), not(startsWith(variables['Build.SourceBranch'], 'refs/heads/gh-readonly-queue/master/')))
 
   jobs:
   - template: .azure-pipelines/build-template.yml
     parameters:
       arch: amd64
-      pool: sonicso1ES-amd64
+      pool: sonicso1ES-amd64-submod
       old_artifact_name: sonic-linux-kernel
       artifact_name: sonic-linux-kernel.amd64
       old_linux_deb_pattern: linux-image-*-unsigned_*deb
@@ -30,7 +31,7 @@ stages:
   - template: .azure-pipelines/build-template.yml
     parameters:
       arch: amd64
-      pool: sonicso1ES-amd64
+      pool: sonicso1ES-amd64-submod
       old_artifact_name: sonic-linux-kernel
       artifact_name: sonic-linux-kernel.amd64.secure
       old_linux_deb_pattern: linux-image-*-unsigned_*deb
@@ -65,3 +66,25 @@ stages:
       old_linux_deb_pattern: linux-image-*-unsigned_*deb
       linux_deb_pattern: linux-image-*-unsigned_*deb
 
+  - template: .azure-pipelines/build-template.yml
+    parameters:
+      arch: arm64
+      platform: aspeed
+      pool: sonicso1ES-arm64
+      old_artifact_name: sonic-linux-kernel.aspeed.arm64
+      artifact_name: sonic-linux-kernel.aspeed.arm64
+      old_linux_deb_pattern: linux-image-*-unsigned_*deb
+      linux_deb_pattern: linux-image-*-unsigned_*deb
+
+- stage: MergeQueue
+  dependsOn: []
+  condition: startsWith(variables['Build.SourceBranch'], 'refs/heads/gh-readonly-queue/master/')
+  jobs:
+  - job: MergeQueue
+    displayName: Merge queue acknowledgement
+    pool: server
+    timeoutInMinutes: 5
+    steps:
+    - task: Delay@1
+      inputs:
+        delayForMinutes: '0'
